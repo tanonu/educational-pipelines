@@ -9,4 +9,4 @@ and essentially only NumPy and low-level code.
 Run the whole pipeline on synthetic data,
 discuss and visualise the fundamental steps one by one.
 
-![App Screenshot Main Scene](./docs/images/3D_training_data_visualisation.png)
+![3D Data Point Clouds of 2 Classes](./images/3D_training_data_visualisation.png)
