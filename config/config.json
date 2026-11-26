@@ -1,0 +1,4 @@
+{
+    "CLASS_NAMES": ["healthy", "positive"],
+    "EPS": 1e-12
+}

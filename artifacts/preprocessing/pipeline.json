@@ -1,0 +1,22 @@
+[
+  {
+    "name": "imputer",
+    "class": "Imputer",
+    "file": "00_imputer.npz"
+  },
+  {
+    "name": "normaliser",
+    "class": "Normaliser",
+    "file": "01_normaliser.npz"
+  },
+  {
+    "name": "roc",
+    "class": "RocFeatureSelector",
+    "file": "02_roc.npz"
+  },
+  {
+    "name": "pca",
+    "class": "PCA",
+    "file": "03_pca.npz"
+  }
+]

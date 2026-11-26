@@ -1,0 +1,9 @@
+name: ml-pipeline
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12        # code needs >= 3.10; 3.12 is what it was tested on
+  - numpy>=1.26        # the only hard dependency of ml_pipeline.py and synthetic_data.py
+  - matplotlib-base>=3.8  # figures only; imported lazily by ResultVisualizer
+  - jupyterlab>=4.0    # notebook UI; also brings ipykernel

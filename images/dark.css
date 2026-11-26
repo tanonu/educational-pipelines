@@ -1,0 +1,4 @@
+.edgeLabel, .edgeLabel p, .edgeLabel span, .edgeLabel div, .labelBkg { background-color: #141517 !important; color: #C4C7CC !important; fill: #C4C7CC !important; }
+.edgeLabel rect { fill: #141517 !important; opacity: 1 !important; }
+.flowchart-link, .edgePath path.path { stroke: #9A9EA6 !important; }
+.marker, .arrowheadPath, marker path { fill: #9A9EA6 !important; stroke: #9A9EA6 !important; }

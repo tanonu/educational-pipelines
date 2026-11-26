@@ -1,0 +1,95 @@
+%% Data flow of the classical ML pipeline - dark theme (renders on GitHub, JupyterLab >= 4.1, mermaid.live, mmdc)
+%% Top half    : TRAINING  - every coefficient is learned here, from the training split only.
+%% Bottom half : INFERENCE - the same blocks, frozen: stored numbers only, nothing is learned.
+%% Colour key  : green = data + preprocessing + feature extraction | orange = model + stored artifacts
+%%               light red = evaluation + decision | grey (dashed) = locked away / containers
+%%{init: {"theme": "base", "themeVariables": {"background": "#141517", "fontFamily": "Newsreader, Georgia, 'DejaVu Serif', serif", "fontSize": "16px", "primaryColor": "#1F2124", "primaryTextColor": "#F2F2F0", "primaryBorderColor": "#767B85", "lineColor": "#9A9EA6", "textColor": "#F2F2F0", "edgeLabelBackground": "#141517", "clusterBkg": "#141517", "clusterBorder": "#454952", "titleColor": "#F2F2F0"}, "flowchart": {"nodeSpacing": 28, "rankSpacing": 38, "padding": 14, "htmlLabels": true}}}%%
+flowchart TB
+    classDef data fill:#1A3028,stroke:#3F8D6B,color:#F2F2F0,stroke-width:1.5px
+    classDef prep fill:#1A3028,stroke:#3F8D6B,color:#F2F2F0,stroke-width:1.5px
+    classDef feat fill:#1A3028,stroke:#3F8D6B,color:#F2F2F0,stroke-width:1.5px
+    classDef model fill:#3A2A14,stroke:#F29F38,color:#F2F2F0,stroke-width:1.5px
+    classDef store fill:#3A2A14,stroke:#F29F38,color:#F2F2F0,stroke-width:1.5px
+    classDef eval fill:#3A1F22,stroke:#E87A7A,color:#F2F2F0,stroke-width:1.5px
+    classDef locked fill:#1F2124,stroke:#9A9EA6,color:#C4C7CC,stroke-width:1.5px,stroke-dasharray:4 3
+
+    subgraph TRAIN["① TRAINING — every coefficient is learned here, from the training split only"]
+        direction TB
+
+        subgraph T1["A · Prepare the data and learn the preprocessing"]
+            direction LR
+            PARSE[("<b>DatasetParser</b><br/>text file →<br/>features X, labels y")]:::data
+            SPLIT["<b>DataSplitter</b><br/>stratified<br/>60 / 20 / 20"]:::data
+            TESTLOCK(["Test split 20 %<br/>🔒 locked away<br/>until inference"]):::locked
+            IMP["<b>Imputer</b><br/>fill gaps with<br/>column medians"]:::prep
+            NORM["<b>Normaliser</b><br/>shift and scale<br/>every column"]:::prep
+            SEL["<b>RocFeatureSelector</b><br/>keep the best<br/>single-feature<br/>classifiers"]:::feat
+            PROJ["<b>PCA / SVD / NMF</b><br/>compress into<br/>a few new<br/>features"]:::feat
+
+            PARSE --> SPLIT
+            SPLIT -.-> TESTLOCK
+            SPLIT ==>|"train 60 %<br/>fit + transform"| IMP
+            IMP --> NORM --> SEL --> PROJ
+        end
+
+        subgraph T2["B · Train the model and watch it on unseen validation data"]
+            direction LR
+            VALPREP["<b>Same four blocks</b><br/>transform only<br/>(nothing is learned)"]:::prep
+            NET["<b>FeedForwardNetwork</b><br/>2 hidden layers<br/>mini-batch backprop (Adam)"]:::model
+            MON{{"<b>Validation check</b><br/>every epoch:<br/>loss · accuracy · AUC"}}:::eval
+            CURVES(["Learning curves<br/>train vs validation"]):::eval
+            STORE[("<b>Artifact store</b><br/>fill values · scaling · columns<br/>projection · best weights")]:::store
+
+            VALPREP -->|"validation<br/>features"| MON
+            NET -->|"weights after<br/>each epoch"| MON
+            MON --> CURVES
+            MON ==>|"early stopping:<br/>best epoch wins"| STORE
+        end
+
+        PROJ ==>|"train features"| NET
+        SPLIT -.->|"validation 20 %"| VALPREP
+        PROJ -.->|"preprocessing<br/>state"| STORE
+    end
+
+    subgraph INFER["② INFERENCE — the same blocks, frozen: stored numbers only, nothing is learned"]
+        direction TB
+
+        subgraph I1["C · Frozen preprocessing"]
+            direction LR
+            LOAD[("<b>Load artifacts</b><br/>Pipeline.load()<br/>Network.load()")]:::store
+            NEW(["New samples<br/>test split (first and<br/>only use) or future<br/>patients"]):::data
+            LIMP["<b>Imputer</b><br/>stored fill values"]:::prep
+            LNORM["<b>Normaliser</b><br/>stored scaling"]:::prep
+            LSEL["<b>Selector</b><br/>stored column list"]:::feat
+            LPROJ["<b>Projection</b><br/>stored components"]:::feat
+
+            NEW --> LIMP --> LNORM --> LSEL --> LPROJ
+            LOAD -.-> LIMP
+            LOAD -.-> LNORM
+            LOAD -.-> LSEL
+            LOAD -.-> LPROJ
+        end
+
+        subgraph I2["D · Frozen model and decision"]
+            direction LR
+            LNET["<b>Network</b><br/>stored weights<br/>forward pass only"]:::model
+            PROB["Probability<br/>P(positive)<br/>from 0 to 1"]:::model
+            THR{"Threshold<br/>0.5"}:::eval
+            DEC(["Decision<br/>healthy /<br/>positive"]):::data
+            REPORT["<b>ClassificationReport</b><br/>confusion matrix · accuracy<br/>sensitivity · specificity · AUC"]:::eval
+
+            LNET --> PROB --> THR --> DEC --> REPORT
+        end
+
+        LPROJ ==>|"features"| LNET
+        LOAD -.->|"weights"| LNET
+    end
+
+    TRAIN ==>|"freeze and store — Pipeline.save() · network.save()"| INFER
+
+    style TRAIN fill:#181A1D,stroke:#F29F38,stroke-width:2px,color:#F29F38
+    style INFER fill:#181A1D,stroke:#F29F38,stroke-width:2px,color:#F29F38
+    style T1 fill:#141517,stroke:#454952,stroke-width:1px,color:#C4C7CC
+    style T2 fill:#141517,stroke:#454952,stroke-width:1px,color:#C4C7CC
+    style I1 fill:#141517,stroke:#454952,stroke-width:1px,color:#C4C7CC
+    style I2 fill:#141517,stroke:#454952,stroke-width:1px,color:#C4C7CC
